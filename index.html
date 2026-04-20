@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Simple Shop Store</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+      .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+      }
+      .modal-content {
+        background: white;
+        max-width: 400px;
+        margin: 100px auto;
+        padding: 20px;
+        border-radius: 16px;
+      }
+      .cart-panel {
+        position: fixed;
+        top: 0;
+        right: -400px;
+        width: 400px;
+        height: 100%;
+        background: white;
+        box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1);
+        transition: right 0.3s;
+        z-index: 1001;
+        padding: 20px;
+        overflow-y: auto;
+      }
+      .cart-panel.open {
+        right: 0;
+      }
+      .overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+      }
+      .overlay.show {
+        display: block;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50">
+    <!-- Navbar -->
+    <nav class="bg-white shadow-md sticky top-0 z-50">
+      <div class="max-w-7xl mx-auto px-4 py-4">
+        <div class="flex justify-between items-center">
+          <a href="#" class="text-2xl font-bold text-indigo-600">Shop Store</a>
+          <div class="flex gap-6 items-center">
+            <a
+              href="#"
+              id="homeLink"
+              class="text-gray-700 hover:text-indigo-600"
+              >Home</a
+            >
+            <button
+              id="cartButton"
+              class="flex gap-2 text-gray-700 hover:text-indigo-600"
+            >
+              <span>🛒</span>
+              <span>Cart</span>
+              <span
+                id="cartCount"
+                class="bg-indigo-600 text-white rounded-full px-2 text-xs hidden"
+                >0</span
+              >
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="text-center">
+      <div class="inline-flex items-center gap-2 bg-indigo-50 px-4 py-2 rounded-full text-indigo-700 text-sm font-medium mb-6 mt-10">
+        <span>✨</span> Fresh collection 2026
+      </div>
+      <h1 class="text-4xl md:text-6xl font-extrabold text-gray-900 tracking-tight mb-6">
+        Style that speaks
+        <span class="text-indigo-600">volumes</span>
+      </h1>
+      <p class="text-lg md:text-xl text-gray-600 max-w-2xl mx-auto mb-10">
+        Explore our curated items — click "View Detail" for full info, or "Add to Cart" to shop.
+      </p>
+      <div class="flex flex-wrap justify-center gap-4 mb-10">
+        <button class="px-6 py-3 bg-indigo-600 text-white font-semibold rounded-xl shadow-md hover:bg-indigo-700 transition-all duration-200 hover:shadow-lg cursor-pointer">
+          Explore Collection
+        </button>
+        <button id="viewCartBtn" class="px-6 py-3 bg-white text-gray-800 font-semibold rounded-xl shadow-sm border border-gray-200 hover:border-indigo-300 hover:text-indigo-600 transition-all duration-200 cursor-pointer">
+          View Cart 🛒
+        </button>
+      </div>
+    </div>
+
+      <!-- Products Grid -->
+      <div id="productsContainer" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Products will go here -->
+      </div>
+    </main>
+
+    <!-- Product Detail Modal -->
+    <div id="detailModal" class="modal">
+      <div class="modal-content">
+        <div class="flex justify-between mb-4">
+          <h2 id="modalName" class="text-2xl font-bold"></h2>
+          <button id="closeModal" class="text-gray-500 text-2xl">
+            &times;
+          </button>
+        </div>
+        <div id="modalEmoji" class="text-6xl mb-3"></div>
+        <p id="modalDesc" class="text-gray-600 mb-3"></p>
+        <p id="modalPrice" class="text-xl font-bold text-indigo-600 mb-4"></p>
+        <button
+          id="modalAddBtn"
+          class="w-full bg-indigo-600 text-white py-2 rounded-lg"
+        >
+          Add to Cart
+        </button>
+      </div>
+    </div>
+
+    <!-- Cart Panel -->
+    <div id="cartPanel" class="cart-panel">
+      <div class="flex justify-between mb-4">
+        <h2 class="text-2xl font-bold">Your Cart</h2>
+        <button id="closeCart" class="text-gray-500 text-2xl">&times;</button>
+      </div>
+      <div id="cartItems"></div>
+      <div class="mt-4 pt-4 border-t">
+        <div class="flex justify-between text-xl font-bold mb-4">
+          <span>Total:</span>
+          <span id="cartTotal">$0</span>
+        </div>
+        <button
+          id="checkoutBtn"
+          class="w-full bg-green-600 text-white py-2 rounded-lg"
+        >
+          Checkout
+        </button>
+      </div>
+    </div>
+    <div id="overlay" class="overlay"></div>
+    <!-- ======================== FOOTER ======================== -->
+    <footer
+      class="border-t border-gray-200 bg-white mt-16 py-8 text-center text-gray-500 text-sm"
+    >
+      <div class="max-w-7xl mx-auto px-4">
+        <p>
+          © 2026 Shop Store — interactive cart & product details (cart resets on
+          page refresh)
+        </p>
+      </div>
+    </footer>
+
+    <script>
+      // SIMPLE PRODUCT DATA
+      const products = [
+        {
+          id: 1,
+          name: 'Cotton Tee',
+          emoji: '👕',
+          price: 29,
+          desc: 'Soft cotton t-shirt, perfect for everyday wear',
+        },
+        {
+          id: 2,
+          name: 'Sneakers',
+          emoji: '👟',
+          price: 89,
+          desc: 'Comfortable sneakers for daily walks',
+        },
+        {
+          id: 3,
+          name: 'Backpack',
+          emoji: '🎒',
+          price: 59,
+          desc: 'Spacious backpack for school or travel',
+        },
+      ];
+
+      // SIMPLE CART ARRAY
+      let cart = [];
+
+      // Helper: Save cart to display
+      function updateCartDisplay() {
+        const cartItemsDiv = document.getElementById('cartItems');
+        const cartTotalSpan = document.getElementById('cartTotal');
+        const cartCountSpan = document.getElementById('cartCount');
+
+        if (cart.length === 0) {
+          cartItemsDiv.innerHTML =
+            '<p class="text-gray-500 text-center">Cart is empty</p>';
+          cartTotalSpan.innerText = '$0';
+          cartCountSpan.classList.add('hidden');
+          return;
+        }
+
+        // Show cart items
+        let total = 0;
+        let html = '';
+        for (let i = 0; i < cart.length; i++) {
+          const item = cart[i];
+          const itemTotal = item.price * item.quantity;
+          total += itemTotal;
+          html += `
+          <div class="border-b py-3 mb-2">
+            <div class="flex justify-between">
+              <span class="text-xl">${item.emoji}</span>
+              <span class="font-bold">${item.name}</span>
+              <button onclick="removeFromCart(${item.id})" class="text-red-500">Remove</button>
+            </div>
+            <div class="flex justify-between mt-2">
+              <button onclick="changeQty(${item.id}, -1)" class="bg-gray-200 px-2 rounded">-</button>
+              <span>Qty: ${item.quantity}</span>
+              <button onclick="changeQty(${item.id}, 1)" class="bg-gray-200 px-2 rounded">+</button>
+              <span class="font-bold">$${itemTotal}</span>
+            </div>
+          </div>
+        `;
+        }
+        cartItemsDiv.innerHTML = html;
+        cartTotalSpan.innerText = '$' + total;
+
+        // Update cart badge
+        const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+        if (itemCount > 0) {
+          cartCountSpan.innerText = itemCount;
+          cartCountSpan.classList.remove('hidden');
+        } else {
+          cartCountSpan.classList.add('hidden');
+        }
+      }
+
+      // Add to cart function
+      function addToCart(productId) {
+        const product = products.find((p) => p.id === productId);
+        if (!product) return;
+
+        // Check if product already in cart
+        const existingItem = cart.find((item) => item.id === productId);
+        if (existingItem) {
+          existingItem.quantity++;
+        } else {
+          cart.push({
+            id: product.id,
+            name: product.name,
+            emoji: product.emoji,
+            price: product.price,
+            quantity: 1,
+          });
+        }
+
+        updateCartDisplay();
+        alert(`${product.name} added to cart!`);
+      }
+
+      // Remove from cart
+      function removeFromCart(productId) {
+        cart = cart.filter((item) => item.id !== productId);
+        updateCartDisplay();
+      }
+
+      // Change quantity
+      function changeQty(productId, delta) {
+        const item = cart.find((i) => i.id === productId);
+        if (item) {
+          item.quantity += delta;
+          if (item.quantity <= 0) {
+            removeFromCart(productId);
+          } else {
+            updateCartDisplay();
+          }
+        }
+      }
+
+      // Show product detail modal
+      let currentProduct = null;
+      function showDetail(productId) {
+        currentProduct = products.find((p) => p.id === productId);
+        if (!currentProduct) return;
+
+        document.getElementById('modalName').innerText = currentProduct.name;
+        document.getElementById('modalEmoji').innerText = currentProduct.emoji;
+        document.getElementById('modalDesc').innerText = currentProduct.desc;
+        document.getElementById('modalPrice').innerText =
+          '$' + currentProduct.price;
+
+        document.getElementById('detailModal').style.display = 'block';
+      }
+
+      function closeModal() {
+        document.getElementById('detailModal').style.display = 'none';
+      }
+
+      // Cart panel functions
+      function openCart() {
+        document.getElementById('cartPanel').classList.add('open');
+        document.getElementById('overlay').classList.add('show');
+      }
+
+      function closeCart() {
+        document.getElementById('cartPanel').classList.remove('open');
+        document.getElementById('overlay').classList.remove('show');
+      }
+
+      // Display products on page
+      function displayProducts() {
+        const container = document.getElementById('productsContainer');
+        container.innerHTML = '';
+
+        for (let i = 0; i < products.length; i++) {
+          const p = products[i];
+          const productDiv = document.createElement('div');
+          productDiv.className = 'bg-white rounded-lg shadow p-6';
+          productDiv.innerHTML = `
+          <div class="text-5xl mb-3">${p.emoji}</div>
+          <h3 class="text-xl font-bold mb-2">${p.name}</h3>
+          <p class="text-gray-600 mb-3">${p.desc}</p>
+          <p class="text-2xl font-bold text-indigo-600 mb-4">$${p.price}</p>
+          <div class="flex gap-3">
+            <button onclick="showDetail(${p.id})" class="flex-1 bg-gray-200 py-2 rounded hover:bg-gray-300">View Detail</button>
+            <button onclick="addToCart(${p.id})" class="flex-1 bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700">Add to Cart</button>
+          </div>
+        `;
+          container.appendChild(productDiv);
+        }
+      }
+
+      // Setup event listeners
+      function setupEvents() {
+        document.getElementById('cartButton').onclick = openCart;
+        document.getElementById('viewCartBtn').onclick = openCart;
+        document.getElementById('closeCart').onclick = closeCart;
+        document.getElementById('overlay').onclick = closeCart;
+        document.getElementById('closeModal').onclick = closeModal;
+        document.getElementById('modalAddBtn').onclick = function () {
+          if (currentProduct) {
+            addToCart(currentProduct.id);
+            closeModal();
+          }
+        };
+        document.getElementById('checkoutBtn').onclick = function () {
+          if (cart.length === 0) {
+            alert('Cart is empty!');
+          } else {
+            alert('Order placed! Thank you for shopping!');
+            cart = [];
+            updateCartDisplay();
+            closeCart();
+          }
+        };
+        document.getElementById('homeLink').onclick = function (e) {
+          e.preventDefault();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        // Close modal when clicking outside
+        document.getElementById('detailModal').onclick = function (e) {
+          if (e.target === this) closeModal();
+        };
+      }
+
+      // Initialize everything
+      displayProducts();
+      setupEvents();
+      updateCartDisplay();
+    </script>
+  </body>
+</html>
